@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab Planner</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 16px system-ui, -apple-system, sans-serif;
+  color: #f4efff;
+  background: #100d1c;
+  --muted: #c7bbdb;
+  --line: #514363;
+  --accent: #decbff;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; isolation: isolate; }
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 75% 0%, #302047, transparent 62%), #100d1c; }
+.cloud { position: absolute; top: -16%; left: -25%; width: 150%; height: 95%;
+  background: radial-gradient(ellipse at 23% 44%, #493060 0%, transparent 26%),
+    radial-gradient(ellipse at 38% 39%, #38234d 0%, transparent 26%),
+    radial-gradient(ellipse at 61% 60%, #332148 0%, transparent 30%),
+    radial-gradient(ellipse at 80% 41%, #48305e 0%, transparent 30%);
+  filter: blur(35px); opacity: .73; animation: drift 70s ease-in-out infinite alternate; }
+.cloud.second { top: 26%; left: -10%; opacity: .48; animation: drift 96s ease-in-out infinite alternate-reverse; }
+@keyframes drift { from { transform: translateX(-12%) scaleY(.9); } to { transform: translateX(12%) scaleY(1.12); } }
+.star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #ddc9ff;
+  box-shadow: 0 0 7px #d9b9ff; animation: twinkle var(--duration) var(--delay) ease-in-out infinite alternate; }
+.star.bright { width: 3px; height: 3px; }
+@keyframes twinkle { from { opacity: .18; } to { opacity: .8; } }
+main { max-width: 1180px; margin: auto; padding: 44px 24px 64px; }
+header { display: flex; justify-content: space-between; align-items: end; gap: 20px; border-bottom: 1px solid var(--line); padding-bottom: 24px; }
+header small { color: var(--accent); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+header p { color: var(--muted); max-width: 58ch; }
+header label { min-width: 185px; }
+h1 { margin: 6px 0; font-size: clamp(2.55rem, 6vw, 4rem); letter-spacing: -.065em; line-height: 1.08; }
+h2 { margin: 0 0 14px; font-size: 1.2rem; letter-spacing: -.025em; }
+h3 { margin: 0; font-size: 1rem; }
+p { line-height: 1.55; margin: 7px 0; }
+small, .muted { color: var(--muted); }
+.section { margin-top: 26px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.card { background: #1f192c; border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 14px; }
+.task-list { padding: 0; overflow: hidden; }
+.task-list-header, .task-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 15px; }
+.task-list-header { color: var(--muted); font-size: .78rem; background: #282033; }
+.task-row { color: inherit; text-decoration: none; border-top: 1px solid var(--line); }
+.task-row:hover, .task-row[aria-current="true"] { background: #382949; }
+.task-row:focus-visible { outline-offset: -3px; }
+.task-column { min-width: 0; }
+.task-row { min-height: 60px; }
+.task-row .task-label { display: grid; gap: 4px; }
+.task-row strong { overflow-wrap: anywhere; font-size: .89rem; }
+.task-row small { font-size: .79rem; }
+.task-status { width: fit-content; padding: 4px 8px; border-radius: 12px; background: #322743; }
+.task-status.blocked { color: #ffcf99; }
+.task-status.done { color: #a9e1cb; }
+.dependency-links { display: grid; gap: 8px; margin: 14px 0; }
+.dependency-links a { display: flex; justify-content: space-between; gap: 10px; color: var(--accent); padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+button.mark-complete:disabled { background: #3a3645; color: #c2b9ce; border-color: #62596e; opacity: 1; }
+.task { border-left: 4px solid #ab8be2; }
+.task.blocked { border-left-color: #e0af73; }
+.task.done { border-left-color: #83c5ac; }
+label { display: grid; gap: 6px; font-size: .88rem; margin-bottom: 12px; }
+input, textarea, select, button { font: inherit; border: 1px solid #756486; border-radius: 8px; padding: 9px 11px; min-width: 0; }
+input, textarea, select { color: #f4efff; background: #151020; }
+textarea { width: 100%; resize: vertical; }
+button { color: #201332; background: var(--accent); border-color: transparent; cursor: pointer; font-size: .875rem; font-weight: 650; min-height: 38px; }
+button.secondary { color: #eee4ff; background: #30243e; border-color: #756486; }
+button:hover:not(:disabled) { filter: brightness(1.13); }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid #e8d3ff; outline-offset: 3px; }
+summary { color: var(--accent); cursor: pointer; font-size: .88rem; }
+details { margin: 12px 0 0; }
+details select, details button { margin: 7px 7px 0 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+pre { white-space: pre-wrap; font: inherit; margin: 8px 0; }
+.error { color: #ffb5b4; }
+ul { padding-left: 22px; }
+.task p, #evidence p, pre { overflow-wrap: anywhere; }
+#equipment { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.equipment-link { display: grid; gap: 6px; color: inherit; text-decoration: none; min-height: 76px; }
+.equipment-link:hover { border-color: var(--accent); }
+.sheet-scroll { overflow-x: auto; }
+.sheet { width: 100%; border-collapse: collapse; text-align: left; }
+.sheet th, .sheet td { border-bottom: 1px solid var(--line); padding: 12px; }
+.sheet input { accent-color: #d5bcff; min-height: 22px; min-width: 22px; margin: 0; vertical-align: middle; }
+.sheet-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+#evidence { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+#evidence h3 { margin-top: 12px; }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; }
+  header { align-items: start; flex-direction: column; }
+  .task-column { grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud, .star { animation: none; }
+  .star { opacity: .42; }
+}
+
+/* Project workspace */
+:root { background: #15131b; --line: #393543; --muted: #beb8cb; --accent: #c9b7fa; }
+.sky { background: radial-gradient(ellipse at 90% 0%, #27203a, transparent 72%), #15131b; }
+.cloud { opacity: .22; }
+.cloud.second { opacity: .16; }
+.star { box-shadow: 0 0 4px #d9b9ff; }
+main { max-width: 1360px; padding: 22px clamp(16px, 4vw, 52px) 64px; }
+.project-header { align-items: center; border: 0; padding: 8px 0 14px; }
+.project-header label { margin: 0; min-width: 140px; }
+.project-header select { padding: 7px 10px; background: #201d29; }
+.project-header h1 { margin: 2px 0 0; font-size: 1.65rem; letter-spacing: -.035em; }
+.project-header small { font-size: .76rem; text-transform: none; letter-spacing: .02em; color: var(--muted); }
+.project-title { display: flex; gap: 12px; align-items: center; }
+.project-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; color: #201634; background: #c9b7fa; font-size: .8rem; font-weight: 800; }
+.project-nav { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 15px; }
+.project-nav a { text-decoration: none; color: var(--muted); font-size: .875rem; padding: 12px 2px; border-bottom: 2px solid transparent; }
+.project-nav a[aria-current="page"] { color: #f5efff; border-color: var(--accent); font-weight: 700; }
+.section { margin-top: 16px; }
+.grid { grid-template-columns: minmax(0, 1.8fr) minmax(270px, 1fr); gap: 20px; }
+.card { background: #211e29; border-radius: 9px; box-shadow: 0 5px 18px #0c0b1130; }
+.task { border-left: 1px solid var(--line) !important; }
+.task h2 { font-size: 1.45rem; margin-bottom: 18px; }
+.task-fields { margin: 0; }
+.task-fields > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 12px; padding: 8px 0; font-size: .9rem; }
+.task-fields dt { color: var(--muted); }
+.task-fields dd { margin: 0; }
+.task-description { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 15px; }
+.task-description p { white-space: pre-wrap; }
+.dependency-links a { background: #282334; border-radius: 6px; }
+.column-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.column-heading span { font-size: .75rem; color: var(--muted); }
+.task-list-header { background: #292533; }
+.task-row { min-height: 56px; }
+.task-row:hover { background: #2d2838; }
+.task-row[aria-current="true"] { background: #342b43; box-shadow: inset 3px 0 #bfabf7; }
+input, textarea, select { background: #191721; }
+button.secondary { background: #2b2637; }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; }
+  .project-header { flex-direction: row; align-items: center; }
+  .project-header label { min-width: 0; max-width: 42%; }
+}
+
+/* Keep motion in the background and make the working surfaces easy to scan. */
+.project-icon { background: #171120; color: #dda4ff; border: 1px solid #554064; }
+.project-icon svg { filter: drop-shadow(0 0 4px #c47cff80); }
+.project-nav { gap: 22px; }
+.project-nav a { min-height: 44px; }
+.task-list-header { padding: 9px 14px; }
+.card { box-shadow: none; }
+.task-fields > div { padding: 6px 0; }
+.task-description { margin-top: 12px; }
+.assistant-card { border-top: 2px solid #8a71c7; }
+.assistant-spark { color: #d4b9ff; margin-right: 5px; }
+.assistant-card textarea { background: #181520; }
+.assistant-card button { min-height: 44px; }
+.equipment-link { min-height: 72px; padding: 14px 16px; }
+.equipment-link small { color: #c7bed7; }
+
+:root { background: #08070d; }
+.sky { background: radial-gradient(ellipse at 83% 3%, #171023, transparent 62%), #08070d; }
+.cloud { opacity: .14; }
+.cloud.second { opacity: .1; }
+#workspace {
+  --workspace-surface: #18161f;
+  --queue-surface: #121019;
+  --workspace-divider: #373040;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 32%);
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  min-height: 640px;
+  border: 1px solid var(--workspace-divider);
+  border-radius: 13px;
+  background: var(--workspace-surface);
+}
+#workspace .detail-column { min-width: 0; padding: 24px clamp(16px, 3vw, 34px); }
+#workspace .task-column {
+  padding: 20px 0 24px;
+  background: var(--queue-surface);
+  border-left: 1px solid var(--workspace-divider);
+}
+#workspace .column-heading, #workspace .task-list-header, #workspace .task-row { padding-inline: 18px; }
+#workspace .task-list { background: transparent; border: 0; border-radius: 0; }
+#workspace .task-list-header { background: transparent; }
+#workspace .task-row[aria-current="true"] {
+  background: var(--workspace-surface);
+  box-shadow: inset -3px 0 var(--accent);
+}
+#workspace .task-column > :is(details, section) { margin-inline: 16px; }
+#workspace #task-detail > .task { background: transparent; border: 0 !important; padding: 0 0 20px; margin: 0; }
+#workspace .assistant-card { background: #1e1927; border: 1px solid #4a3b5e; }
+#workspace .equipment-link { background: #1c1824; }
+@media (max-width: 760px) {
+  #workspace { grid-template-columns: 1fr; min-height: 0; }
+  #workspace .task-column { border-left: 0; border-bottom: 1px solid var(--workspace-divider); }
+  #workspace .task-row[aria-current="true"] { box-shadow: inset 3px 0 var(--accent); }
+}
+
+main { max-width: none; padding: 0; min-height: 100dvh; }
+.project-header { padding: 12px clamp(14px, 2vw, 30px); }
+.project-nav { padding-inline: clamp(14px, 2vw, 30px); margin-bottom: 0; }
+#notice:not(:empty) { padding-inline: clamp(14px, 2vw, 30px); }
+#notice:empty { display: none; }
+#workspace { margin: 0; border-inline: 0; border-radius: 0; min-height: calc(100dvh - 120px); }
+.top-controls, .members, .sheet-toolbar { display: flex; align-items: center; gap: 8px; }
+.top-controls { justify-content: flex-end; flex-wrap: wrap; }
+.square { display: inline-grid; place-items: center; width: 38px; height: 38px; min-height: 38px; padding: 0; border-radius: 7px; }
+.members .square[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: #3a2d4b; }
+#add-task { font-size: 1.4rem; }
+.top-link { display: inline-flex; align-items: center; min-height: 38px; padding: 6px 9px; background: transparent; color: var(--accent); font-size: .82rem; font-weight: 600; text-decoration: none; }
+.top-link:hover { text-decoration: underline; }
+#equipment-sheet { margin: 0; min-height: calc(100dvh - 120px); border-inline: 0; border-radius: 0; padding: clamp(14px, 3vw, 34px); }
+.sheet-toolbar { justify-content: space-between; flex-wrap: wrap; }
+.sheet-toolbar h2 { margin: 0; }
+.sheet td a { display: block; color: var(--accent); }
+.buying { margin-top: 32px; }
+dialog { color: inherit; background: #211e29; border: 1px solid #66587b; border-radius: 12px; width: min(calc(100% - 24px), 520px); max-height: 90dvh; padding: 22px; }
+dialog::backdrop { background: #08070dcc; }
+dialog .card { background: transparent; border: 0; padding: 0; }
+.dialog-close { float: right; min-height: 36px; background: transparent; color: var(--accent); }
+@media (max-width: 620px) { .project-header { flex-wrap: wrap; } .top-controls { justify-content: flex-start; } }
+
+#workspace, #equipment-sheet { min-height: calc(100dvh - 70px); }
+.task-estimate { margin: -7px 0 14px; color: var(--accent); font-size: .9rem; font-weight: 650; }
+#task-corpus h3 { margin-top: 15px; }
+#task-corpus a { color: var(--accent); }
+.equipment-link.available { border-color: #41745d; background: #172820 !important; }
+.equipment-link.busy { border-color: #935c63; background: #311f26 !important; }
+.equipment-link.available .equipment-status { color: #b4e8cc; }
+.equipment-link.busy .equipment-status { color: #ffbec6; }
+
+:root { --label-font: ui-monospace, "SF Mono", Menlo, monospace; --inset: #14121b; }
+#workspace .detail-column { display: flex; flex-direction: column; gap: 14px; padding-block: 21px; }
+#workspace .detail-column > :is(.card, #task-detail, .equipment-section) { margin: 0; }
+#workspace #task-detail > .task { padding-bottom: 14px; border-bottom: 1px solid var(--workspace-divider) !important; }
+#workspace .detail-column > .card { padding: 14px 16px; }
+.project-header h1 { font-size: 1.23rem; }
+.project-header small, .column-heading span, .task-list-header, .task-status, .task-estimate,
+.task-fields dt, .equipment-status { font-family: var(--label-font); font-size: .72rem; }
+.project-header small, .column-heading span { letter-spacing: .015em; }
+#workspace h2 { margin-bottom: 10px; font-size: .95rem; letter-spacing: -.015em; }
+#workspace .task h2 { font-size: clamp(1.25rem, 2.4vw, 1.6rem); margin-bottom: 9px; }
+.task-estimate { display: inline-block; margin: 0 0 12px; padding: 5px 8px; border: 1px solid #55456f; border-radius: 4px; background: #262034; }
+.task-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.task-fields > div { grid-template-columns: minmax(0,1fr); gap: 4px; font-size: .82rem; padding: 7px 9px; background: var(--inset); border: 1px solid #312b3b; border-radius: 4px; }
+.task-fields dd { overflow-wrap: anywhere; }
+.task-status { border: 1px solid #514461; border-radius: 4px; padding: 3px 6px; }
+.task-status.blocked { border-color: #74583f; }
+.task-status.done { border-color: #406554; }
+#workspace .task-row { min-height: 52px; padding-block: 8px; }
+#workspace .task-row strong { font-size: .84rem; }
+#workspace .task-row .task-label small { font-size: .73rem; }
+#task-corpus h3 { margin-top: 10px; font-size: .81rem; }
+#task-corpus details { margin-top: 7px; }
+#task-corpus :is(p, li, summary), .task-description p { font-size: .86rem; }
+.assistant-card label { margin-bottom: 8px; }
+#equipment { gap: 8px; }
+#workspace .equipment-link { min-height: 0; margin: 0; padding: 9px 11px; gap: 4px; border-radius: 5px; }
+.equipment-link strong { font-size: .84rem; }
+.equipment-status { display: inline-block; width: fit-content; padding: 2px 5px; border: 1px solid currentColor; border-radius: 3px; }
+
+a.project-title { color: inherit; text-decoration: none; }
+a.project-title:hover h1 { color: var(--accent); }
+.project-picker { margin: 0 5px 0 0; gap: 3px; font: .69rem var(--label-font); color: var(--muted); }
+.project-picker select { max-width: min(220px, 49vw); padding: 7px 9px; font: 600 .82rem system-ui, sans-serif; }
+.task-empty { padding: 12px 18px; color: var(--muted); font-size: .85rem; }
+</style>
+<div class="sky" id="sky" aria-hidden="true"><div class="cloud"></div><div class="cloud second"></div></div>
+<main>
+<header class="project-header">
+<a id="workspace-home" class="project-title" href="#tasks"><span class="project-icon" aria-hidden="true">
+  <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+    <g transform="rotate(-19 16 16)">
+      <path d="M10 7h12l-2 3v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V7Z"/>
+      <path d="M10 17c2-1 3-1 5 0s3 1 5 0M17 13h3M17 21h3"/>
+    </g>
+  </svg>
+</span><div><small>Research workspace</small><h1>Lab Planner</h1></div></a>
+<div class="top-controls">
+<label class="project-picker">Selected project<select id="project-select"></select></label>
+<div id="members" class="members" role="group" aria-label="View as a lab member"></div>
+<a class="top-link" id="equipment-nav" href="#equipment">Equipment sheet</a>
+<button class="top-link" type="button" data-open="library-dialog">Lab library</button>
+<button id="add-task" class="square" type="button" data-open="task-dialog" title="Add task" aria-label="Add task">+</button>
+</div>
+</header>
+<p id="notice" role="status"></p>
+<section id="equipment-sheet" class="card section" hidden></section>
+<div class="grid section" id="workspace">
+<div class="detail-column">
+<section id="task-detail" aria-label="Task details"></section>
+<section id="task-corpus" class="card" aria-label="Relevant corpus"></section>
+<section class="card assistant-card" aria-labelledby="assistant-title">
+<h2 id="assistant-title"><span class="assistant-spark" aria-hidden="true">✦</span> Research assistant</h2>
+<form id="prompt-form"><label>Ask about this task<textarea name="question" maxlength="500" rows="2" placeholder="What should I read or do next?"></textarea></label>
+<button>Search lab sources</button></form>
+<div id="evidence" hidden aria-live="polite"></div>
+</section>
+<section class="equipment-section" aria-labelledby="equipment-heading"><h2 id="equipment-heading">Equipment availability</h2><div id="equipment"></div></section>
+</div>
+<aside class="task-column"><div class="column-heading"><h2>Research tasks</h2><span id="task-count"></span></div><div id="tasks" class="card task-list"></div>
+</aside></div>
+<dialog id="project-dialog" aria-labelledby="project-dialog-title"><button class="dialog-close" type="button" aria-label="Close">×</button>
+<form id="project-form"><h2 id="project-dialog-title">New project</h2>
+<label>Project name<input name="name" required maxlength="100"></label>
+<p class="error" role="alert"></p><button type="submit">Create project</button>
+</form></dialog>
+<dialog id="task-dialog" aria-labelledby="task-dialog-title"><button class="dialog-close" type="button" aria-label="Close">×</button>
+<form id="task-form" class="card"><h2 id="task-dialog-title">Assign a task</h2>
+<label>Task title<input name="title" required maxlength="160"></label>
+<label>Research context<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+<label>Assignees <small>Select one or more lab members.</small><select name="assignees" id="owners" multiple size="3" required></select></label>
+<label>Effort estimate in hours<input name="hours" type="number" min="1" max="80" value="2" required></label>
+<label>Equipment<select name="equipment" id="equipment-options"></select></label>
+<label>Prerequisites <small>Select one or more tasks if needed.</small><select name="dependencies" id="dependencies" multiple size="3"></select></label>
+<button>Assign and find relevant sources</button></form>
+</dialog>
+<dialog id="library-dialog" aria-labelledby="library-title"><button class="dialog-close" type="button" aria-label="Close">×</button>
+<h2 id="library-title">Lab library</h2><ul id="library"></ul>
+<form id="library-form" class="card"><h2>Import a document</h2>
+<label>Title<input name="title" maxlength="200" required></label>
+<label>Document type<select name="kind"><option>Paper</option><option>Protocol</option><option>Lab note</option></select></label>
+<label>Source URL or DOI<input name="source" maxlength="500"></label>
+<label>Document text<textarea name="body" id="document-text" rows="4" required></textarea></label>
+<label>Or load a text file<input id="document-file" type="file" accept=".txt,.md,text/plain,text/markdown"></label>
+<button>Index document</button></form></dialog>
+<dialog id="inventory-dialog" aria-labelledby="inventory-title"><button class="dialog-close" type="button" aria-label="Close">×</button>
+<form id="inventory-form"><h2 id="inventory-title">Add equipment or material</h2>
+<label>Item name<input name="name" required maxlength="100"></label>
+<label>Type<select name="kind"><option>Equipment</option><option>Material</option></select></label>
+<label>Lab location<input name="location" maxlength="120" placeholder="Bench, room, or storage cabinet"></label>
+<label>Expected arrival <small>Leave blank for items already in the lab.</small><input type="date" name="arrival"></label>
+<p id="inventory-error" class="error" role="alert"></p><button type="submit">Add item</button>
+</form></dialog>
+</main>
+<script type="module">
+const el = id => document.getElementById(id);
+const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+const sky = el('sky');
+for (let i = 0; i < 56; i++) {
+  const star = document.createElement('i');
+  star.className = i % 9 === 0 ? 'star bright' : 'star';
+  star.style.left = ((i * 71 + 13) % 997 / 10) + '%';
+  star.style.top = ((i * 191 + 49) % 991 / 10) + '%';
+  star.style.setProperty('--duration', (3 + i % 7) + 's');
+  star.style.setProperty('--delay', -(i % 13) + 's');
+  sky.append(star);
+}
+let identity = sessionStorage.getItem('lab-member') || 'ada';
+let state, revision = 0, lastTaskId, corpusKey;
+let projectId = sessionStorage.getItem('lab-project') || 'optics';
+function equipmentStatus(id) {
+  const holder=state.usage?.[id];
+  const reservation=state.reservations_now?.[id];
+  const location=state.inventory?.find(item=>item.id===id)?.location || 'Location not recorded';
+  if(holder) return {busy:true,label:'In use · '+state.people[holder].name,holder,location};
+  if(reservation) return {busy:true,label:'Reserved · '+state.people[reservation.owner].name,holder:reservation.owner,location};
+  return {busy:false,label:'Available now',location};
+}
+async function renderCorpus(task) {
+  const panel=el('task-corpus');
+  const key=task ? JSON.stringify([task.id,state.tasks.map(t=>t.status),state.documents]) : '';
+  if(corpusKey===key) return;
+  corpusKey=key;
+  const title=node('h2','Relevant corpus');
+  panel.hidden=!task;
+  if(!task) return;
+  panel.replaceChildren(title,node('p','Finding relevant sources…'));
+  try {
+    const result=await api('sources',{id:task.id});
+    if(corpusKey!==key) return;
+    panel.replaceChildren(title);
+    if(result.evidence.length) {
+      panel.append(node('h3','Papers and lab references'));
+      for(const source of result.evidence) {
+        const item=node('details','');
+        item.append(node('summary',source.title+' · '+source.kind),node('p',source.excerpt));
+        if(source.source) item.append(node('small',source.source));
+        panel.append(item);
+      }
+    }
+    if(result.past_tasks.length) {
+      panel.append(node('h3','Related lab work'));
+      const list=node('ul','');
+      for(const prior of result.past_tasks) {
+        const item=node('li','');
+        item.append(linkToTask(prior.id,prior.title),node('small',' · '+prior.owner+' · '+prior.reason));
+        list.append(item);
+      }
+      panel.append(list);
+    }
+    if(!result.evidence.length && !result.past_tasks.length) panel.append(node('p','No matching papers, notes, or completed tasks yet.'));
+  } catch(error) {
+    if(corpusKey===key) {corpusKey=undefined;panel.replaceChildren(title,node('p',error.message));}
+  }
+}
+const taskHref = id => '#task-' + id;
+const linkToTask = (id, text) => Object.assign(node('a',text), {href:taskHref(id)});
+const assigneesOf = task => task.assignees ?? [task.owner];
+const assigneeNames = task => assigneesOf(task).map(id=>state.people[id].name).join(', ');
+const taskStatus = task => task.blocked_by.length ? 'Paused' : task.status === 'done' ? 'Complete' : 'Ready';
+window.addEventListener('hashchange', () => {
+  revision++;
+  el('evidence').hidden = true;
+  if (state) {
+    render();
+    const region = location.hash.startsWith('#equipment') ? el('equipment-sheet') : el('task-detail');
+    region.querySelector('h2')?.focus();
+  }
+});
+function notice(text, error=false) {
+  el('notice').textContent = text;
+  el('notice').className = error ? 'error' : '';
+}
+async function api(path, payload) {
+  const response = await fetch('/api/'+path, {
+    method: payload ? 'POST' : 'GET',
+    headers:{'X-Lab-Demo-User':identity,'Content-Type':'application/json'},
+    body:payload ? JSON.stringify(payload) : undefined
+  });
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error);
+  return data;
+}
+function options(select, items, value=select.value) {
+  const previous = new Set(Array.from(select.selectedOptions, option => option.value));
+  select.replaceChildren(...items.map(([id,text]) => new Option(text,id)));
+  if (select.multiple) for (const option of select.options) option.selected = previous.has(option.value);
+  else if (items.some(([id])=>String(id)===value)) select.value=value;
+}
+function action(text, run, primary=false) {
+  const button = node('button', text);
+  button.type='button';
+  if (!primary) button.className='secondary';
+  button.addEventListener('click', async () => {
+    button.disabled=true;
+    try { await run(); } catch(error) { notice(error.message,true); }
+    finally { button.disabled=false; }
+  });
+  return button;
+}
+function completionTime(slot) {
+  return slot.day+' · '+String(slot.hour+1).padStart(2,'0')+':00';
+}
+function slotsText(slots) {
+  return slots.map(slot=>slot.day+' '+String(slot.hour).padStart(2,'0')+':00').join(' · ');
+}
+async function suggest(task, question = '') {
+  const panel = el('evidence');
+  const token = ++revision;
+  panel.hidden=false;
+  panel.replaceChildren(node('h2', task.title),node('p','Finding relevant papers and notes…'));
+  let result;
+  try { result=await api('recommend',{id:task.id,question}); }
+  catch(error) { if(token===revision) panel.replaceChildren(node('p',error.message)); return; }
+  if(token!==revision) return;
+  panel.replaceChildren(node('h2',task.title),node('small',result.mode));
+  if(result.answer) panel.append(node('h3','Suggested next steps'),node('pre',result.answer));
+  if(!result.evidence.length) panel.append(node('p','No matching lab documents.'));
+  for(const source of result.evidence) {
+    panel.append(node('h3','['+source.rowid+'] '+source.title),node('small',source.kind+(source.source?' · '+source.source:'')),node('p',source.excerpt));
+  }
+  panel.scrollIntoView({block:'nearest'});
+}
+function render() {
+  const member = state.people[identity];
+  const advisor = member.role==='advisor';
+  const names = new Map(state.tasks.map(task=>[task.id,task.title]));
+  const projects = state.projects ?? [{id:'optics',name:'Optics calibration'}];
+  const linkedTask = state.tasks.find(task=>taskHref(task.id)===location.hash);
+  if (linkedTask) projectId = linkedTask.project ?? 'optics';
+  if (!projects.some(project=>project.id===projectId)) projectId=projects[0]?.id;
+  sessionStorage.setItem('lab-project',projectId);
+  const projectTasks = state.tasks.filter(task=>(task.project ?? 'optics')===projectId);
+  options(el('project-select'), [
+    ...projects.map(project=>[project.id,project.name]),
+    ...(advisor && state.projects ? [['new','+ New project']] : [])
+  ],projectId);
+  el('workspace-home').href=projectTasks.some(task=>task.id===lastTaskId)
+    ? taskHref(lastTaskId) : projectTasks.length ? taskHref(projectTasks[0].id) : '#tasks';
+
+  const memberGroup = el('members');
+  if (memberGroup.dataset.selected !== identity) {
+    memberGroup.replaceChildren(...Object.entries(state.people).map(([id,person])=>{
+      const tile=action(person.name.slice(0,2).toUpperCase(),()=>switchMember(id));
+      tile.classList.add('square');
+      tile.title=person.name+' · '+person.role;
+      tile.setAttribute('aria-label',tile.title);
+      tile.setAttribute('aria-pressed',String(id===identity));
+      return tile;
+    }));
+    memberGroup.dataset.selected=identity;
+  }
+  options(el('owners'),Object.entries(state.people).map(([id,p])=>[id,p.name+' · '+p.capacity+' h/day']));
+  options(el('equipment-options'),[['','No equipment'],...Object.entries(state.equipment)]);
+  options(el('dependencies'),state.tasks.map(t=>[t.id,t.title]));
+  el('add-task').hidden=!advisor;
+  el('library-form').hidden=!advisor;
+  el('library').replaceChildren(...state.documents.map(d=>node('li',d.title+' · '+d.kind)));
+  const selected = linkedTask ?? projectTasks[0];
+  el('task-count').textContent=projectTasks.length+' total';
+  const headings = node('div',''); headings.className='task-list-header';
+  headings.append(node('span','Task'),node('span','Status'));
+  el('tasks').replaceChildren(headings,...projectTasks.map(task=>{
+    const row=linkToTask(task.id,'');
+    row.className='task-row';
+    if (task.id===selected?.id) row.setAttribute('aria-current','true');
+    const status=node('small',taskStatus(task));
+    status.className='task-status '+(task.blocked_by.length?'blocked':task.status);
+    const label=node('span',''); label.className='task-label';
+    label.append(node('strong',task.title),node('small',assigneeNames(task)+' · '+task.hours+' h'));
+    row.append(label,status);
+    return row;
+  }));
+  if (!projectTasks.length) {
+    const empty=node('p','No tasks in this project yet.');
+    empty.className='task-empty';
+    el('tasks').append(empty);
+  }
+  el('task-detail').replaceChildren();
+  el('prompt-form').closest('.assistant-card').hidden=!selected;
+  if (!selected) {
+    el('task-detail').append(node('h2','No task selected'));
+  }
+  if (selected) {
+    const task=selected;
+    const card=node('article','');
+    const blocked=task.blocked_by.length>0;
+    card.className='card task '+(blocked?'blocked':task.status);
+    const title=node('h2',task.title); title.tabIndex=-1;
+    card.append(title);
+    const plan=state.estimates?.[task.id];
+    const finish=task.schedule.at(-1);
+    const estimateText=task.status==='done' ? 'Completed' : blocked ? 'Waiting on prerequisites' :
+      finish ? 'Scheduled through '+completionTime(finish) : plan ? 'Estimated completion '+completionTime(plan.slots.at(-1)) : 'No available estimate';
+    const estimate=node('p',estimateText);estimate.className='task-estimate';
+    card.append(estimate);
+    const fields=node('dl',''); fields.className='task-fields';
+    for (const [label,value] of [
+      ['Assignees',assigneeNames(task)], ['Status',taskStatus(task)],
+      ['Effort',task.hours+' h'], ['Equipment',state.equipment[task.equipment] || 'None required']
+    ]) {
+      const field=node('div','');
+      field.append(node('dt',label),node('dd',value));
+      fields.append(field);
+    }
+    card.append(fields);
+    if(task.notes.trim()) {
+      const description=node('div',''); description.className='task-description';
+      description.append(node('h3','Description'),node('p',task.notes));
+      card.append(description);
+    }
+    if (task.dependencies.length) {
+      const dependencies=node('div',''); dependencies.className='dependency-links';
+      dependencies.append(node('h3','Prerequisites'));
+      for (const id of task.dependencies) {
+        const link=linkToTask(id,'');
+        link.append(node('span',names.get(id)),node('small',task.blocked_by.includes(id)?'Unfinished':'Complete'));
+        dependencies.append(link);
+      }
+      card.append(dependencies);
+    }
+    if (blocked) card.append(node('p','Complete the unfinished prerequisites to unlock this task.'));
+    const canEdit = advisor || assigneesOf(task).includes(identity);
+    const eligible = Object.entries(state.people).filter(([id])=>!assigneesOf(task).includes(id));
+    if (canEdit && task.status!=='done' && eligible.length) {
+      const editor=node('details','');
+      editor.append(node('summary','Add an assignee'));
+      if(task.schedule.length) editor.append(node('small','Adding a member releases the reservation so you can confirm a time for everyone.'));
+      const picker=node('select',''); picker.setAttribute('aria-label','Lab member to add');
+      options(picker,eligible.map(([id,member])=>[id,member.name]));
+      editor.append(picker,action('Add to task',async()=>{
+        const result=await api('assignees',{id:task.id,member:picker.value});
+        await refresh();
+        notice(result.reschedule?'Assignee added. Confirm a new time for everyone.':'Assignee added.');
+      }));
+      card.append(editor);
+    }
+    if (!canEdit && task.status!=='done') card.append(node('p','The assignee or an advisor can complete this task.'));
+
+    if(task.schedule.length) card.append(node('p','Confirmed hours · '+slotsText(task.schedule)));
+    const actions=node('div',''); actions.className='actions';
+    actions.append(action('Papers and next steps',()=>suggest(task)));
+    if (advisor && task.status!=='done') {
+      const editor=node('details','');
+      editor.append(node('summary','Edit prerequisites'));
+      const picker=node('select','');picker.setAttribute('aria-label','Choose prerequisite');
+      options(picker,state.tasks.filter(t=>t.id!==task.id).map(t=>[t.id,t.title]));
+      editor.append(picker,action('Add',async()=>{
+        if(picker.value) {await api('dependency',{id:task.id,prerequisite:picker.value});await refresh();}
+      }));
+      for(const dep of task.dependencies) editor.append(action('Remove '+names.get(dep),async()=>{
+        await api('dependency',{id:task.id,prerequisite:dep,remove:true});await refresh();
+      }));
+      card.append(editor);
+    }
+    if (!blocked && task.status!=='done' && canEdit) {
+      if(plan) actions.append(action('Confirm schedule',async()=>{
+        await api('book',{id:task.id,slots:plan.slots});await refresh();notice('Schedule confirmed.');
+      },true));
+      if(task.schedule.length) actions.append(action('Cancel reservation',async()=>{await api('unschedule',{id:task.id});await refresh();}));
+    }
+    const complete=action(task.status==='done'?'Completed':'Mark complete',async()=>{
+      await api('complete',{id:task.id}); await refresh(); notice('Task completed.');
+    });
+    complete.classList.add('mark-complete');
+    complete.disabled=blocked || task.status==='done' || !canEdit;
+    actions.prepend(complete);
+    card.append(actions);
+    el('task-detail').append(card);
+  }
+  const showingSheet = location.hash.startsWith('#equipment');
+  if (!showingSheet) lastTaskId = selected?.id;
+  el('equipment-nav').setAttribute('aria-current',showingSheet?'page':'false');
+  el('workspace').hidden=showingSheet;
+  el('equipment-sheet').hidden=!showingSheet;
+  if (!showingSheet) void renderCorpus(selected);
+  if (selected) {
+    el('prompt-form').onsubmit=async event=>{
+      event.preventDefault();
+      const question=new FormData(event.target).get('question').trim();
+      if(question) await suggest(selected,question);
+    };
+  }
+  el('equipment').replaceChildren(...Object.entries(state.equipment).map(([id,name])=>{
+    const status=equipmentStatus(id);
+    const link=node('a',''); link.className='card equipment-link '+(status.busy?'busy':'available'); link.href='#equipment-'+id;
+    const badge=node('small',status.label);badge.className='equipment-status';
+    link.append(node('strong',name),badge,node('small',status.location));
+    return link;
+  }));
+  if (showingSheet) renderEquipmentSheet();
+}
+function renderEquipmentSheet() {
+  const section = el('equipment-sheet');
+  const title=node('h2','Lab equipment'); title.tabIndex=-1;
+  const toolbar=node('div','');toolbar.className='sheet-toolbar';
+  const back=node('a','Back to workspace');
+  back.href=el('workspace-home').getAttribute('href');back.className='top-link';
+  toolbar.append(title,back);
+  const advisor=state.people[identity].role==='advisor';
+  if(advisor) toolbar.append(action('Add equipment or material',()=>el('inventory-dialog').showModal(),true));
+  const box=node('div','');box.className='sheet-scroll';
+  const table=node('table','');table.className='sheet';
+  const header=table.createTHead().insertRow();
+  for(const label of ['In use','Item','Type','Location','Current user','Assigned tasks','Status']) {
+    const th=node('th',label);th.scope='col';header.append(th);
+  }
+  const body=table.createTBody();
+  for (const [id,name] of Object.entries(state.equipment)) {
+    const row=body.insertRow();
+    const holder=state.usage?.[id];
+    const input=document.createElement('input');
+    input.type='checkbox';input.checked=Boolean(holder);input.disabled=Boolean(holder && holder!==identity);
+    input.setAttribute('aria-label','Using '+name);
+    input.onchange=async()=>{
+      const checked=input.checked;
+      input.disabled=true;
+      try {await api('equipment-use',{equipment:id,checked});await refresh();notice('Equipment sheet updated.');}
+      catch(error) {notice(error.message,true);await refresh();}
+    };
+    row.insertCell().append(input);
+    row.insertCell().textContent=name;
+    row.insertCell().textContent=state.inventory?.find(item=>item.id===id)?.kind || 'Equipment';
+    const status=equipmentStatus(id);
+    row.insertCell().textContent=status.location;
+    row.insertCell().textContent=status.holder ? state.people[status.holder].name : '—';
+    const assigned=row.insertCell();
+    const related=state.tasks.filter(task=>task.equipment===id && task.status!=='done');
+    if (!related.length) assigned.textContent='—';
+    else for (const task of related) assigned.append(linkToTask(task.id,task.title));
+    row.insertCell().textContent=status.label;
+    if(location.hash==='#equipment-'+id) row.style.background='#322743';
+  }
+  box.append(table);
+  const buying=node('section','');buying.className='buying';
+  buying.append(node('h3','Yet to buy'));
+  const incoming=(state.inventory || []).filter(item=>item.arrival);
+  if(!incoming.length) buying.append(node('p','No incoming equipment or materials.'));
+  else {
+    const wrap=node('div','');wrap.className='sheet-scroll';
+    const incomingTable=node('table','');incomingTable.className='sheet';
+    const heading=incomingTable.createTHead().insertRow();
+    for(const label of ['Item','Type','Expected arrival',...(advisor?['Action']:[])]) {
+      const th=node('th',label);th.scope='col';heading.append(th);
+    }
+    const incomingBody=incomingTable.createTBody();
+    for(const item of incoming) {
+      const row=incomingBody.insertRow();
+      for(const value of [item.name,item.kind,item.arrival]) row.insertCell().textContent=value;
+      if(advisor) row.insertCell().append(action('Mark received',async()=>{
+        await api('inventory',{receive:item.id});
+        await refresh();notice('Item moved to the lab inventory.');
+      }));
+    }
+    wrap.append(incomingTable);buying.append(wrap);
+  }
+  section.replaceChildren(toolbar,node('p','Check an item when you start using it. Uncheck it when you’re done.'),box,buying);
+}
+async function refresh() {
+  state=await api('state');render();
+}
+async function switchMember(member){
+  identity=member;sessionStorage.setItem('lab-member',identity);revision++;
+  el('evidence').hidden=true;notice('');
+  try {await refresh();} catch(error) {notice(error.message,true);}
+}
+function submit(id, run) {
+  const form=el(id);
+  form.onsubmit=async event=>{
+    event.preventDefault();const button=form.querySelector('button[type=submit],button:not([type])');button.disabled=true;
+    const data=new FormData(form);
+    try {await run(data,form);} catch(error) {
+      const message=form.querySelector('[role=alert]');
+      if(message) message.textContent=error.message; else notice(error.message,true);
+    }
+    finally {button.disabled=false;}
+  };
+}
+el('project-select').onchange=event=>{
+  const next=event.target.value;
+  if(next==='new') {
+    event.target.value=projectId;
+    el('project-dialog').showModal();
+    return;
+  }
+  projectId=next;
+  revision++;
+  el('evidence').hidden=true;
+  const first=state.tasks.find(task=>task.project===projectId);
+  const hash=first ? taskHref(first.id) : '#tasks';
+  if(location.hash.startsWith('#equipment')) history.replaceState(null,'','#equipment');
+  else history.replaceState(null,'',hash);
+  render();
+};
+submit('project-form',async(data,form)=>{
+  const result=await api('projects',Object.fromEntries(data));
+  projectId=result.id;
+  revision++;
+  el('evidence').hidden=true;
+  form.reset();el('project-dialog').close();
+  history.replaceState(null,'','#tasks');
+  await refresh();notice('Project created.');
+});
+submit('task-form',async(data,form)=>{
+  const result=await api('tasks',{...Object.fromEntries(data),project:projectId,assignees:data.getAll('assignees'),dependencies:data.getAll('dependencies')});
+  form.reset();el('task-dialog').close();history.replaceState(null,'',taskHref(result.id));await refresh();notice('Task assigned.');
+  await suggest(state.tasks.find(t=>t.id===result.id));
+});
+for(const button of document.querySelectorAll('[data-open]')) {
+  button.onclick=()=>el(button.dataset.open).showModal();
+}
+for(const button of document.querySelectorAll('.dialog-close')) {
+  button.onclick=()=>button.closest('dialog').close();
+}
+submit('inventory-form',async(data,form)=>{
+  el('inventory-error').textContent='';
+  await api('inventory',Object.fromEntries(data));form.reset();el('inventory-dialog').close();
+  await refresh();notice('Item added to the equipment sheet.');
+});
+submit('library-form',async(data,form)=>{
+  await api('library',Object.fromEntries(data));form.reset();await refresh();notice('Document indexed.');
+});
+el('document-file').onchange=async event=>{
+  const file=event.target.files[0];
+  if(!file) return;
+  if(file.size>1_500_000) {notice('Choose a text file under 1.5 MB.',true);return;}
+  el('document-text').value=await file.text();
+};
+try {await refresh();} catch(error) {notice(error.message,true);}
+if (new URLSearchParams(location.search).has('live')) {
+  const signature = doc => doc.querySelector('style')?.textContent + doc.querySelector('script[type=module]')?.textContent;
+  const current = signature(document);
+  setInterval(async()=>{
+    try {
+      const response=await fetch(location.pathname,{cache:'no-store'});
+      if(response.ok && signature(new DOMParser().parseFromString(await response.text(),'text/html'))!==current) location.reload();
+    } catch { /* Preview server may be restarting. */ }
+  },2500);
+}
+setInterval(async()=>{
+  if(document.hidden) return;
+  try {
+    const next=await api('state');
+    if(JSON.stringify(next)!==JSON.stringify(state)) {state=next;render();}
+  } catch { /* Keep the last loaded workspace during a brief disconnect. */ }
+},4000);
+</script>
+</html>
