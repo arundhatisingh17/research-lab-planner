@@ -1,6 +1,10 @@
 # Lab Planner
 
-Lab Planner helps research teams plan experiments around unfinished prerequisites, the people doing the work, and shared instruments.
+A scheduling prototype for research teams that share people, instruments and experiment dependencies.
+
+[Run locally](#quick-start) · [Try the workflow](#try-the-workflow) · [Implementation](#how-it-works) · [Limitations](#current-scope)
+
+Start with the fictional optics lab. Choose a task with an unfinished prerequisite, complete the prerequisite, then check when the researchers and instrument are available together. Switch demo roles to see who has checked out the microscope.
 
 ## What it does
 
